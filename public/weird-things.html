@@ -12,8 +12,13 @@
     <header><p class="eyebrow">ATLAS INTELLIGENCE</p><h1>Weird Things Tracker</h1><p>Unusual events worth watching—evidence first, patterns second.</p><p><a class="atlas-workspace-link" href="/">← Back to Atlas</a></p></header>
     <section class="card wt-intro-card"><div class="section-heading"><div><p class="eyebrow">DECISION VIEW</p><h2>What needs attention</h2></div><span id="wt-updated">Loading…</span></div><div id="wt-summary" class="wt-summary"></div><p class="wt-guardrail">⚠️ Cluster Watch identifies events that may deserve investigation. It does not establish prediction, risk, or causation.</p></section>
     <section class="card wt-trends-card">
-      <div class="section-heading"><div><p class="eyebrow">BUILD 6 · HIGH-LEVEL VIEW</p><h2>Recurring signals</h2></div><span id="wt-trend-count">0 signals</span></div>
-      <p class="wt-guardrail">Verified event counts for the latest 30 days compared with the preceding 30 days. A signal needs at least two records in one window. This is a tracker coverage comparison, not a measure of real-world risk.</p>
+      <div class="section-heading"><div><p class="eyebrow">BUILD 7 · TREND FILTERS</p><h2>Recurring signals</h2></div><span id="wt-trend-count">0 signals</span></div>
+      <form id="wt-trend-filters" class="wt-trend-filters" aria-label="Trend filters">
+        <label>Window<select id="wt-trend-days"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select></label>
+        <label>Category<select id="wt-trend-category"><option value="all">All categories</option><option value="weather">Weather</option><option value="geology">Geology</option><option value="animals">Animals</option><option value="space_aviation">Space / aviation</option><option value="infrastructure">Infrastructure</option><option value="public_health">Public health</option><option value="technology">Technology</option><option value="society">Society</option><option value="other">Other</option></select></label>
+        <label>Area<select id="wt-trend-area"><option value="">All areas</option></select></label>
+      </form>
+      <p class="wt-guardrail">Each window is compared with the preceding window. Only verified records count; a signal requires at least two records in either window. Counts describe tracker coverage, not real-world risk.</p>
       <div id="wt-trends" class="wt-list"></div>
     </section>
     <section class="wt-grid">

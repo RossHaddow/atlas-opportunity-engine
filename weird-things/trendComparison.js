@@ -1,4 +1,8 @@
+import { CATEGORIES } from "./weirdThingsTracker.js";
+
 const DAY_MS = 86_400_000;
+const SUPPORTED_PERIODS = [7, 30, 90];
+const normalized = (value = "") => String(value).trim().toLowerCase();
 
 function validDate(value, label) {
   const parsed = new Date(value);
@@ -10,7 +14,7 @@ function periodKey(event) {
   const country = (event.location.country || "Unknown").trim();
   const region = (event.location.region || "Unspecified region").trim();
   return {
-    key: [event.category, country.toLowerCase(), region.toLowerCase()].join("|"),
+    key: [event.category, normalized(country), normalized(region)].join("|"),
     category: event.category,
     country,
     region
@@ -18,22 +22,30 @@ function periodKey(event) {
 }
 
 /**
- * Compares verified event counts for the latest period with the preceding
- * period. Counts are descriptive and do not establish prevalence or risk.
+ * Compares verified event counts across adjacent periods for a selected
+ * category and geographic area. Counts describe tracker records only.
  */
 export function buildTrendComparison(tracker, referenceDate = new Date(), {
   periodDays = 30,
-  minimumEvents = 2
+  minimumEvents = 2,
+  category,
+  country,
+  region
 } = {}) {
   const end = validDate(referenceDate, "referenceDate");
-  if (!Number.isInteger(periodDays) || periodDays < 1) throw new Error("periodDays must be a positive integer");
+  if (!SUPPORTED_PERIODS.includes(periodDays)) throw new Error("periodDays must be 7, 30, or 90");
   if (!Number.isInteger(minimumEvents) || minimumEvents < 2) throw new Error("minimumEvents must be an integer of at least 2");
+  if (category && !CATEGORIES.includes(category)) throw new Error("category is not supported");
 
   const currentStart = new Date(end.valueOf() - periodDays * DAY_MS);
   const previousStart = new Date(currentStart.valueOf() - periodDays * DAY_MS);
   const groups = new Map();
 
-  tracker.listEvents({ status: "verified" }).forEach((event) => {
+  tracker.listEvents({ status: "verified", category, country }).forEach((event) => {
+    if (region !== undefined && region !== null) {
+      const requestedRegion = region === "__none__" ? "" : normalized(region);
+      if (normalized(event.location.region || "") !== requestedRegion) return;
+    }
     const occurred = validDate(event.occurred_at, "occurred_at");
     const current = occurred >= currentStart && occurred <= end;
     const previous = occurred >= previousStart && occurred < currentStart;
@@ -76,6 +88,11 @@ export function buildTrendComparison(tracker, referenceDate = new Date(), {
     generated_at: end.toISOString(),
     period_days: periodDays,
     minimum_events: minimumEvents,
+    filters: {
+      category: category || null,
+      country: country || null,
+      region: region || null
+    },
     current_window: { starts_at: currentStart.toISOString(), ends_at: end.toISOString() },
     previous_window: { starts_at: previousStart.toISOString(), ends_before: currentStart.toISOString() },
     signals,

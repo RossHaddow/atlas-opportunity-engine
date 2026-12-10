@@ -4298,12 +4298,17 @@ async function api(req, res, url) {
 
   if (url.pathname.startsWith("/api/weird-things")) {
     const module = await weirdThingsModule();
+    const requestedTrendDays = Number(url.searchParams.get("trend_days") || 30);
     const filters = {
       category: url.searchParams.get("category") || undefined,
       status: url.searchParams.get("status") || undefined,
       country: url.searchParams.get("country") || undefined,
       from: url.searchParams.get("from") || undefined,
-      to: url.searchParams.get("to") || undefined
+      to: url.searchParams.get("to") || undefined,
+      trendDays: [7, 30, 90].includes(requestedTrendDays) ? requestedTrendDays : 30,
+      trendCategory: url.searchParams.get("trend_category") || undefined,
+      trendCountry: url.searchParams.get("trend_country") || undefined,
+      trendRegion: url.searchParams.get("trend_region") || undefined
     };
     if (req.method === "GET" && url.pathname === "/api/weird-things/events") return json(res, 200, { events: module.tracker.listEvents(filters) });
     if (req.method === "GET" && url.pathname === "/api/weird-things/summary") return json(res, 200, module.tracker.getSummary());
