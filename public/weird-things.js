@@ -4,6 +4,26 @@ const nice = (value = "") => String(value).replaceAll("_", " ").replace(/\b\w/g,
 const location = (event) => [event.location?.city, event.location?.region, event.location?.country].filter(Boolean).join(", ") || "Location not set";
 
 let allEvents = [];
+let trendFilters = { periodDays: 30, category: "all", country: "all", region: "all" };
+
+function renderTrendFilters() {
+  const areaMap = new Map();
+  allEvents.forEach((event) => {
+    const country = event.location?.country || "";
+    const region = event.location?.region || "";
+    const value = JSON.stringify([country, region || "__none__"]);
+    const label = [region || "Unspecified region", country || "Unknown country"].join(", ");
+    areaMap.set(value, label);
+  });
+  const areaSelect = $("#wt-trend-area");
+  const options = [...areaMap.entries()].sort((a, b) => a[1].localeCompare(b[1])).map(([value, label]) =>
+    `<option value="${escapeHtml(value)}">${escapeHtml(label)}</option>`
+  ).join("");
+  areaSelect.innerHTML = '<option value="">All areas</option>' + options;
+  areaSelect.value = trendFilters.country === "all" ? "" : JSON.stringify([trendFilters.country, trendFilters.region]);
+  $("#wt-trend-days").value = String(trendFilters.periodDays);
+  $("#wt-trend-category").value = trendFilters.category;
+}
 
 function renderEvents(events, title = "Recent records") {
   $("#wt-events-heading").textContent = title;
@@ -24,12 +44,17 @@ async function request(path, options) {
 }
 
 async function loadTracker() {
-  const [dashboard, events] = await Promise.all([request("/api/weird-things/dashboard"), request("/api/weird-things/events")]);
+  const trendQuery = new URLSearchParams({ trend_days: String(trendFilters.periodDays) });
+  if (trendFilters.category !== "all") trendQuery.set("trend_category", trendFilters.category);
+  if (trendFilters.country !== "all") trendQuery.set("trend_country", trendFilters.country);
+  if (trendFilters.region !== "all") trendQuery.set("trend_region", trendFilters.region);
+  const [dashboard, events] = await Promise.all([request(`/api/weird-things/dashboard?${trendQuery}`), request("/api/weird-things/events")]);
   $("#wt-updated").textContent = `Updated ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
   $("#wt-summary").innerHTML = [["Captured", dashboard.summary.total_events], ["Verified", dashboard.summary.verified_events], ["Needs review", dashboard.summary.needs_review], ["Last 7 days", dashboard.summary.last_7_days]].map(([label, value]) => `<div><span>${label}</span><strong>${value}</strong></div>`).join("");
   $("#wt-review-count").textContent = `${dashboard.reviewQueue.length} open`;
   $("#wt-pattern-count").textContent = `${dashboard.patterns.length} found`;
   allEvents = events.events;
+  renderTrendFilters();
   $("#wt-review-queue").innerHTML = dashboard.reviewQueue.length ? dashboard.reviewQueue.map((event) => eventCard(event, true)).join("") : '<p class="wt-empty">Nothing waiting for review.</p>';
   $("#wt-patterns").innerHTML = dashboard.patterns.length ? dashboard.patterns.map((pattern) => `<article class="wt-pattern"><strong>${nice(pattern.category)} cluster</strong><p>${pattern.event_count} verified events in ${escapeHtml([pattern.area.region, pattern.area.country].filter(Boolean).join(", "))} in ${pattern.window_days} days.</p><small>${escapeHtml(pattern.note)}</small></article>`).join("") : '<p class="wt-empty">No verified clusters yet.</p>';
   const trendData = dashboard.trendComparison;
@@ -63,6 +88,20 @@ $("#wt-intake-form").addEventListener("submit", async (event) => {
   catch (error) { status.textContent = error.message; }
 });
 
+$("#wt-trend-filters").addEventListener("change", () => {
+  trendFilters.periodDays = Number($("#wt-trend-days").value);
+  trendFilters.category = $("#wt-trend-category").value;
+  const areaValue = $("#wt-trend-area").value;
+  if (!areaValue) {
+    trendFilters.country = "all";
+    trendFilters.region = "all";
+  } else {
+    const [country, region] = JSON.parse(areaValue);
+    trendFilters.country = country || "all";
+    trendFilters.region = region || "__none__";
+  }
+  loadTracker().catch((error) => { $("#wt-updated").textContent = error.message; });
+});
 $("#wt-show-all-events").addEventListener("click", () => renderEvents(allEvents));
 $("#wt-date").value = new Date().toISOString().slice(0, 10);
 loadTracker().catch((error) => { $("#wt-updated").textContent = error.message; });
