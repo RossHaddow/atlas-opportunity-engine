@@ -37,12 +37,12 @@ async function loadTracker() {
   const trendLabels = { new_recurrence: "New recurring activity", more_records: "More records than prior period", steady: "Same count as prior period", fewer_records: "Fewer records than prior period", no_recent_recurrence: "No recent recurrence" };
   $("#wt-trend-count").textContent = `${trends.length} signal${trends.length === 1 ? "" : "s"}`;
   $("#wt-trends").innerHTML = trends.length ? trends.map((signal) => {
-    const ids = [...signal.current_event_ids, ...signal.previous_event_ids].join(",");
+    const ids = [...signal.current_event_ids, ...signal.previous_event_ids];
     const area = [signal.area.region, signal.area.country].filter(Boolean).join(", ");
-    return `<article class="wt-trend"><div class="wt-trend__top"><strong>${nice(signal.category)} · ${escapeHtml(area)}</strong><span>${escapeHtml(trendLabels[signal.trend] || "Recorded activity")}</span></div><p><strong>${signal.current_count}</strong> verified in the latest ${trendData.period_days} days; <strong>${signal.previous_count}</strong> in the prior ${trendData.period_days} days.</p><button class="secondary" type="button" data-trend-ids="${escapeHtml(ids)}" data-trend-title="${escapeHtml(`${nice(signal.category)} · ${area}`)}">View matched records</button></article>`;
+    return `<article class="wt-trend"><div class="wt-trend__top"><strong>${nice(signal.category)} · ${escapeHtml(area)}</strong><span>${escapeHtml(trendLabels[signal.trend] || "Recorded activity")}</span></div><p><strong>${signal.current_count}</strong> verified in the latest ${trendData.period_days} days; <strong>${signal.previous_count}</strong> in the prior ${trendData.period_days} days.</p><button class="secondary" type="button" data-trend-ids="${escapeHtml(JSON.stringify(ids))}" data-trend-title="${escapeHtml(`${nice(signal.category)} · ${area}`)}">View matched records</button></article>`;
   }).join("") : '<p class="wt-empty">No recurring signals meet the two-record threshold yet.</p>';
   $("#wt-trends").querySelectorAll("[data-trend-ids]").forEach((button) => button.addEventListener("click", () => {
-    const ids = new Set(button.dataset.trendIds.split(","));
+    const ids = new Set(JSON.parse(button.dataset.trendIds));
     renderEvents(allEvents.filter((event) => ids.has(event.id)), button.dataset.trendTitle);
     $("#wt-events").scrollIntoView({ behavior: "smooth", block: "start" });
   }));
