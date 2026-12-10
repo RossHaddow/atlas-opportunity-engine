@@ -42,7 +42,10 @@ export function buildTrendComparison(tracker, referenceDate = new Date(), {
   const groups = new Map();
 
   tracker.listEvents({ status: "verified", category, country }).forEach((event) => {
-    if (region && normalized(event.location.region || "") !== normalized(region)) return;
+    if (region !== undefined && region !== null) {
+      const requestedRegion = region === "__none__" ? "" : normalized(region);
+      if (normalized(event.location.region || "") !== requestedRegion) return;
+    }
     const occurred = validDate(event.occurred_at, "occurred_at");
     const current = occurred >= currentStart && occurred <= end;
     const previous = occurred >= previousStart && occurred < currentStart;
