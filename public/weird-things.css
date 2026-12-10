@@ -16,3 +16,7 @@
 .wt-event-tools { display: flex; align-items: center; gap: 12px; }
 button.secondary { background: #253954; color: #e9eef8; border: 1px solid #405472; }
 @media (max-width: 700px) { .wt-event-tools { flex-direction: column; align-items: flex-start; } }
+
+.wt-trend-filters { display: flex; flex-wrap: wrap; gap: 14px; margin: 16px 0 8px; }
+.wt-trend-filters label { display: grid; gap: 5px; min-width: 180px; color: #c9d5e8; }
+.wt-trend-filters select { width: 100%; }
