@@ -3,6 +3,14 @@ const escapeHtml = (value = "") => String(value).replaceAll("&", "&amp;").replac
 const nice = (value = "") => String(value).replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 const location = (event) => [event.location?.city, event.location?.region, event.location?.country].filter(Boolean).join(", ") || "Location not set";
 
+let allEvents = [];
+
+function renderEvents(events, title = "Recent records") {
+  $("#wt-events-heading").textContent = title;
+  $("#wt-event-count").textContent = `${events.length} records`;
+  $("#wt-events").innerHTML = events.length ? events.map((event) => eventCard(event)).join("") : '<p class="wt-empty">No records to show.</p>';
+}
+
 function eventCard(event, showReview = false) {
   const source = event.primary_source_url || event.source_url;
   return `<article class="wt-event-card"><div class="wt-event-card__meta"><span>${nice(event.category)}</span><span>${new Date(event.occurred_at).toLocaleDateString()}</span><span class="wt-status wt-status--${escapeHtml(event.status)}">${nice(event.status)}</span></div><h3>${escapeHtml(event.title)}</h3><p>${escapeHtml(event.summary || "No summary recorded.")}</p><footer><span>${escapeHtml(location(event))}</span>${source ? `<a href="${escapeHtml(source)}" target="_blank" rel="noreferrer">Source</a>` : ""}</footer>${showReview ? `<div class="wt-review-actions"><button data-review="verified" data-event="${escapeHtml(event.id)}">Verify</button><button class="secondary" data-review="dismissed" data-event="${escapeHtml(event.id)}">Dismiss</button></div>` : ""}</article>`;
@@ -21,10 +29,24 @@ async function loadTracker() {
   $("#wt-summary").innerHTML = [["Captured", dashboard.summary.total_events], ["Verified", dashboard.summary.verified_events], ["Needs review", dashboard.summary.needs_review], ["Last 7 days", dashboard.summary.last_7_days]].map(([label, value]) => `<div><span>${label}</span><strong>${value}</strong></div>`).join("");
   $("#wt-review-count").textContent = `${dashboard.reviewQueue.length} open`;
   $("#wt-pattern-count").textContent = `${dashboard.patterns.length} found`;
-  $("#wt-event-count").textContent = `${events.events.length} records`;
+  allEvents = events.events;
   $("#wt-review-queue").innerHTML = dashboard.reviewQueue.length ? dashboard.reviewQueue.map((event) => eventCard(event, true)).join("") : '<p class="wt-empty">Nothing waiting for review.</p>';
   $("#wt-patterns").innerHTML = dashboard.patterns.length ? dashboard.patterns.map((pattern) => `<article class="wt-pattern"><strong>${nice(pattern.category)} cluster</strong><p>${pattern.event_count} verified events in ${escapeHtml([pattern.area.region, pattern.area.country].filter(Boolean).join(", "))} in ${pattern.window_days} days.</p><small>${escapeHtml(pattern.note)}</small></article>`).join("") : '<p class="wt-empty">No verified clusters yet.</p>';
-  $("#wt-events").innerHTML = events.events.length ? events.events.map((event) => eventCard(event)).join("") : '<p class="wt-empty">No events logged yet.</p>';
+  const trendData = dashboard.trendComparison;
+  const trends = trendData?.signals || [];
+  const trendLabels = { new_recurrence: "New recurring activity", more_records: "More records than prior period", steady: "Same count as prior period", fewer_records: "Fewer records than prior period", no_recent_recurrence: "No recent recurrence" };
+  $("#wt-trend-count").textContent = `${trends.length} signal${trends.length === 1 ? "" : "s"}`;
+  $("#wt-trends").innerHTML = trends.length ? trends.map((signal) => {
+    const ids = [...signal.current_event_ids, ...signal.previous_event_ids].join(",");
+    const area = [signal.area.region, signal.area.country].filter(Boolean).join(", ");
+    return `<article class="wt-trend"><div class="wt-trend__top"><strong>${nice(signal.category)} · ${escapeHtml(area)}</strong><span>${escapeHtml(trendLabels[signal.trend] || "Recorded activity")}</span></div><p><strong>${signal.current_count}</strong> verified in the latest ${trendData.period_days} days; <strong>${signal.previous_count}</strong> in the prior ${trendData.period_days} days.</p><button class="secondary" type="button" data-trend-ids="${escapeHtml(ids)}" data-trend-title="${escapeHtml(`${nice(signal.category)} · ${area}`)}">View matched records</button></article>`;
+  }).join("") : '<p class="wt-empty">No recurring signals meet the two-record threshold yet.</p>';
+  $("#wt-trends").querySelectorAll("[data-trend-ids]").forEach((button) => button.addEventListener("click", () => {
+    const ids = new Set(button.dataset.trendIds.split(","));
+    renderEvents(allEvents.filter((event) => ids.has(event.id)), button.dataset.trendTitle);
+    $("#wt-events").scrollIntoView({ behavior: "smooth", block: "start" });
+  }));
+  renderEvents(allEvents);
   document.querySelectorAll("[data-review]").forEach((button) => button.addEventListener("click", async () => {
     const action = button.dataset.review;
     button.disabled = true;
@@ -41,5 +63,6 @@ $("#wt-intake-form").addEventListener("submit", async (event) => {
   catch (error) { status.textContent = error.message; }
 });
 
+$("#wt-show-all-events").addEventListener("click", () => renderEvents(allEvents));
 $("#wt-date").value = new Date().toISOString().slice(0, 10);
 loadTracker().catch((error) => { $("#wt-updated").textContent = error.message; });
