@@ -1,4 +1,5 @@
 import { CATEGORIES } from "./weirdThingsTracker.js";
+import { buildTrendComparison } from "./trendComparison.js";
 
 const label = (value) => value.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 const escapeHtml = (value) => String(value)
@@ -25,6 +26,7 @@ export function buildWeirdThingsDashboard(tracker, filters = {}, referenceDate =
   const events = tracker.listEvents(filters);
   const summary = tracker.getSummary(referenceDate);
   const patterns = tracker.detectPatterns(referenceDate);
+  const trendComparison = buildTrendComparison(tracker, referenceDate);
   const reviewQueue = tracker.listEvents({ ...filters, status: "needs_review" });
   const activeFilters = {
     category: filters.category || "all",
@@ -50,5 +52,5 @@ export function buildWeirdThingsDashboard(tracker, filters = {}, referenceDate =
     <section><h2>Latest events <span>${events.length}</span></h2><div class="wt-feed">${events.length ? events.map(eventCard).join("") : "<p class=\"wt-empty\">No events match these filters.</p>"}</div></section>
   </section>`;
 
-  return { summary, patterns, reviewQueue, events, activeFilters, html };
+  return { summary, patterns, trendComparison, reviewQueue, events, activeFilters, html };
 }
